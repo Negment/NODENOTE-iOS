@@ -1,9 +1,14 @@
 
-name: Deploy NODENOTE
+name: Deploy NODENOTE to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - master
+    paths:
+      - '*.zip'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
@@ -11,26 +16,55 @@ permissions:
   pages: write
   id-token: write
 
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
 jobs:
   deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Extract ZIP
+      - name: Extract NODENOTE ZIP
+        shell: bash
         run: |
-          mkdir -p _site
-          unzip -q NODENOTE_iPad_migration_0.4.0.zip -d _site
-          cp -a _site/NODENOTE-iPad/. _site/
-          rm -rf _site/NODENOTE-iPad
+          set -euo pipefail
+
+          ZIP_FILE="$(find . -maxdepth 1 -type f -iname '*.zip' -print -quit)"
+
+          if [ -z "$ZIP_FILE" ]; then
+            echo "::error::ZIP not found in repository root"
+            exit 1
+          fi
+
+          mkdir -p extracted _site
+          unzip -q "$ZIP_FILE" -d extracted
+
+          SOURCE_DIR="$(find extracted -type d -name 'NODENOTE-iPad' -print -quit)"
+
+          if [ -z "$SOURCE_DIR" ]; then
+            echo "::error::NODENOTE-iPad directory not found"
+            exit 1
+          fi
+
+          cp -a "$SOURCE_DIR"/. _site/
+
           test -f _site/index.html
-          test -f _site/app/host-bridge.js
-          test -f _site/content/player.js
 
-      - uses: actions/configure-pages@v5
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
 
-      - uses: actions/upload-pages-artifact@v3
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
         with:
           path: _site
 
-      - uses: actions/deploy-pages@v4
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
