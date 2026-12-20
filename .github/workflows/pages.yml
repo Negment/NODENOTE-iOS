@@ -1,10 +1,9 @@
 
-name: Deploy NODENOTE to GitHub Pages
+name: Deploy NODENOTE
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -12,35 +11,26 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
 jobs:
   deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Extract NODENOTE ZIP
+      - name: Extract ZIP
         run: |
           mkdir -p _site
           unzip -q NODENOTE_iPad_migration_0.4.0.zip -d _site
-          test -f _site/index.html
+          INDEX=$(find _site -name index.html -print -quit)
+          test -n "$INDEX"
+          if [ "$INDEX" != "_site/index.html" ]; then
+            mv "$INDEX" _site/index.html
+          fi
 
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v5
 
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
 
-      - name: Deploy Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v4
