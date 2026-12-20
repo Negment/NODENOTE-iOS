@@ -21,11 +21,11 @@ jobs:
         run: |
           mkdir -p _site
           unzip -q NODENOTE_iPad_migration_0.4.0.zip -d _site
-          INDEX=$(find _site -name index.html -print -quit)
-          test -n "$INDEX"
-          if [ "$INDEX" != "_site/index.html" ]; then
-            mv "$INDEX" _site/index.html
-          fi
+          cp -a _site/NODENOTE-iPad/. _site/
+          rm -rf _site/NODENOTE-iPad
+          test -f _site/index.html
+          test -f _site/app/host-bridge.js
+          test -f _site/content/player.js
 
       - uses: actions/configure-pages@v5
 
